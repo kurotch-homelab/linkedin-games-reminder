@@ -9,13 +9,13 @@ Discord で LinkedIn Games の結果を共有しているサーバー向けの�
 ## 手元で試す
 
 1. [Discord の設定手順](docs/discord.md) に沿って Bot を招待し、トークン、対象チャンネルの ID、通知したい人のユーザー ID を用意します。
-2. チェックアウトしたリポジトリの直下で Bash を開きます。Python 3.11 または 3.12 とタイムゾーンデータを使います。次のコマンドが `OK` を返せば準備完了です。
+2. チェックアウトしたリポジトリの直下で Bash を開きます。Python 3.11 または 3.12 で仮想環境を作り、hikari とタイムゾーンデータをインストールします。
 
    ```bash
-   python3 -c 'from zoneinfo import ZoneInfo; ZoneInfo("America/Los_Angeles"); ZoneInfo("Asia/Tokyo"); print("OK")'
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python3 -m pip install --only-binary=:all: --require-hashes -r requirements.txt
    ```
-
-   `ZoneInfoNotFoundError` が出たら、同じシェルで `python3 -m venv .venv && source .venv/bin/activate && python3 -m pip install tzdata` を実行してください。
 
 3. 次のコマンドで実際のチャンネルを一度読みます。トークンの入力は画面に表示されません。`STATE_DB` は書き込み可能な SQLite ファイルの保存先です。
 
@@ -42,5 +42,5 @@ dry-run は何時でも試せます。メッセージの送信や通知済みの
 
 - [Kubernetes・Argo CD で定時実行する](docs/deployment.md)
 - [GitHub Actions の CI とコンテナのリリース](docs/release.md)
-- Bot を用意せずに判定をテストするには、リポジトリ直下で `python3 -m unittest -v` を実行してください。
+- Bot を用意せずに判定をテストするには、仮想環境を有効にしたままリポジトリ直下で `python3 -m unittest -v` を実行してください。
 - [ライセンス（MIT）](LICENSE)

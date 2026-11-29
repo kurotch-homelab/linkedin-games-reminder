@@ -4,7 +4,7 @@
 
 ## 手元で同じイメージを作る
 
-GNU tar、GNU install、[crane v0.22.1](https://github.com/google/go-containerregistry/releases/tag/v0.22.1) を用意します。リポジトリ直下で次を実行すると、固定 digest の Python イメージにアプリとライセンスを加えた tar ができます。
+Python 3.11 または 3.12 の pip3、GNU tar、GNU install、[crane v0.22.1](https://github.com/google/go-containerregistry/releases/tag/v0.22.1) を用意します。リポジトリ直下で次を実行すると、固定 digest の Python イメージにアプリ・ライセンスと対象 CPU 用の依存パッケージを加えた tar ができます。
 
 ```sh
 PLATFORM=linux/amd64 sh build-image.sh /tmp/reminder.tar
@@ -20,3 +20,5 @@ arm64 用は `PLATFORM=linux/arm64` を指定します。コンテナを実行�
 2. そのタグを指定して GitHub の **Releases → Draft a new release → Publish release** から正式版を公開します。[リリースワークフロー](../.github/workflows/release.yml) は公開イベントで起動し、タグの形式・対象コミット・既定ブランチの履歴を検証します。タグだけを push してもイメージは公開されません。
 3. タグのソースで CI を再実行し、テストした二つのイメージを GHCR に送ります。`packages: write` を使うのは最後の公開 Job だけです。公開先は `ghcr.io/<所有者>/<リポジトリ>:vX.Y.Z`、このリポジトリでは `ghcr.io/kurotch-homelab/linkedin-games-reminder` です。
 4. **Actions → Publish release to GHCR → Summary** でタグとマルチアーキテクチャイメージの digest を確認し、環境の [CronJob](../deploy/cronjob.yaml) に `ghcr.io/…@sha256:…` を設定してください。GHCR パッケージの公開範囲はリポジトリと別に確認します。
+
+依存関係を更新するときは、[requirements.in](../requirements.in) を編集して `uv pip compile --universal --python-version 3.11 --generate-hashes --no-header requirements.in -o requirements.txt` でロックファイルを再生成します。ローカル、CI、リリースイメージで同じバージョンとハッシュを使います。
