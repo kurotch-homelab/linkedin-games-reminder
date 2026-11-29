@@ -6,4 +6,4 @@ configMapGenerator:
   - name: linkedin-games-reminder-settings
     literals:
       - DISCORD_CHANNEL_ID=REPLACE_WITH_CHANNEL_ID
-      - DISCORD_USER_ID=REPLACE_WITH_KATSUNORI_USER_ID
+      - DISCORD_USER_ID=REPLACE_WITH_USER_ID

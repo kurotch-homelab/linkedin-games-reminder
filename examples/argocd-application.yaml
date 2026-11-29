@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/kurotch-homelab/linkedin-games-reminder.git
-    targetRevision: v0.1.0
+    targetRevision: main  # 運用時は環境設定を含むコミット SHA に固定
     path: deploy
   destination:
     server: https://kubernetes.default.svc

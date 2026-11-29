@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, call
 
 from reminder import (CheckError, Discord, REQUIRED_PERMISSIONS, TOKYO, check,
                       game_start, has_human_image, is_image)
@@ -107,17 +107,27 @@ class ReminderTests(unittest.TestCase):
             api = Discord("123", "test-only")
             api.request = MagicMock(side_effect=[{"flags": flags, "id": "99"},
                                                 {"type": 0, "guild_id": "1"},
-                                                {"permissions": str(perms)}])
+                                                {"id": "100"}, {"permissions": str(perms)}])
             with self.assertRaises(CheckError):
                 check(api, "456", EVENING, self.db)
             self.assertFalse(any("/messages" in str(call) for call in api.request.call_args_list))
+
+    def test_effective_permissions_for_current_bot_user(self):
+        api = Discord("123", "test-only")
+        api.request = MagicMock(side_effect=[
+            {"flags": 1 << 18}, {"type": 0, "guild_id": "1"},
+            {"id": "100"}, {"permissions": str(REQUIRED_PERMISSIONS)}])
+        api.verify()
+        self.assertEqual(api.request.call_args_list, [
+            call("/applications/@me"), call("/channels/123"), call("/users/@me"),
+            call("/channels/123/permissions/member/100")])
 
     def test_targeted_mention(self):
         api = Discord("123", "test-only")
         api.request = MagicMock(return_value={"id": "789"})
         api.send("456")
         api.request.assert_called_once_with("/channels/123/messages", {
-            "content": "🎮 <@456> 今日ぶんの LinkedIn ミニゲーム、まだならひと息ついでに。リザルトもここへどうぞ。",
+            "content": "🎮 <@456> LinkedIn Games の結果を共有しませんか？ 遊び終わったら、結果画面のスクリーンショットをここに貼ってください。",
             "allowed_mentions": {"parse": [], "users": ["456"]}})
 
 

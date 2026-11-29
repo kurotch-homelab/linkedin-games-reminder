@@ -26,8 +26,6 @@ spec:
       backoffLimit: 1
       template:
         spec:
-          imagePullSecrets:
-            - name: ghcr-pull
           automountServiceAccountToken: false
           restartPolicy: Never
           securityContext:
@@ -39,7 +37,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: reminder
-              image: ghcr.io/kurotch-homelab/linkedin-games-reminder:v0.1.0
+              image: linkedin-games-reminder:local
               command: [python, -B, /app/reminder.py]
               args: []  # dry-run。運用開始時に ["--send"] を指定
               envFrom:

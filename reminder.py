@@ -59,7 +59,7 @@ class Discord:
         channel = self.request(f"/channels/{self.channel}")
         if channel["type"] != 0 or not channel.get("guild_id"):
             raise CheckError("expected guild text channel")
-        bot = snowflake(app["id"])
+        bot = snowflake(self.request("/users/@me")["id"])
         permissions = self.request(f"/channels/{self.channel}/permissions/member/{bot}")
         if int(permissions["permissions"]) & REQUIRED_PERMISSIONS != REQUIRED_PERMISSIONS:
             raise CheckError("missing channel permissions")
@@ -71,7 +71,7 @@ class Discord:
         return self.request(f"/channels/{self.channel}/messages" + query)
 
     def send(self, user):
-        content = f"🎮 <@{user}> 今日ぶんの LinkedIn ミニゲーム、まだならひと息ついでに。リザルトもここへどうぞ。"
+        content = f"🎮 <@{user}> LinkedIn Games の結果を共有しませんか？ 遊び終わったら、結果画面のスクリーンショットをここに貼ってください。"
         reply = self.request(f"/channels/{self.channel}/messages", {
             "content": content, "allowed_mentions": {"parse": [], "users": [user]},
         })
@@ -154,7 +154,10 @@ def check(api, user, now, db, dry_run=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--send", action="store_true", help="enable live delivery during a slot")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", dest="send", action="store_false", help="check without sending (default)")
+    mode.add_argument("--send", dest="send", action="store_true", help="enable live delivery during a slot")
+    parser.set_defaults(send=False)
     args = parser.parse_args()
     try:
         channel = snowflake(os.environ["DISCORD_CHANNEL_ID"])
