@@ -1,0 +1,62 @@
+name: Publish release to GHCR
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Check release source
+    if: github.event.repository.visibility == 'public' && !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a version tag on default-branch history
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$GITHUB_REF" = "refs/tags/$VERSION"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$VERSION^{commit}")"
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"
+
+  verify:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish tested images
+    needs: verify
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: reminder-*
+          path: ${{ runner.temp }}/images
+      - name: Publish multi-architecture index and record digest
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          sh scripts/install-crane.sh "$RUNNER_TEMP/bin"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$REGISTRY_TOKEN" | crane auth login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for arch in amd64 arm64; do
+            crane push "$RUNNER_TEMP/images/reminder-$arch/reminder.tar" "$image:$VERSION-$arch"
+          done
+          crane index append -m "$image:$VERSION-amd64" -m "$image:$VERSION-arm64" -t "$image:$VERSION"
+          digest=$(crane digest "$image:$VERSION")
+          printf 'Release tag: `%s`\n\nArgo CD image: `%s@%s`\n' "$VERSION" "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: linkedin-games-reminder
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/kurotch-homelab/linkedin-games-reminder.git
+    targetRevision: main  # 運用時は環境設定を含むコミット SHA に固定
+    path: deploy
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: games
+  # 手動 Sync。対象 namespace、Secret、PVC の StorageClass は事前に確認する。
+  syncPolicy: {}

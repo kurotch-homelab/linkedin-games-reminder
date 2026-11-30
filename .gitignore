@@ -1,0 +1,10 @@
+__pycache__/
+.env
+.env.*
+*.sqlite3*
+*secret*.yaml
+*secret*.yml
+
+*.tar
+.venv/
+.state/

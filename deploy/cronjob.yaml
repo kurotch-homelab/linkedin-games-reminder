@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: linkedin-games-reminder-state
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: linkedin-games-reminder
+spec:
+  schedule: "0 8,15,22 * * *"
+  suspend: true
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 1
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reminder
+              image: linkedin-games-reminder:local
+              command: [python, -B, /app/reminder.py]
+              args: []  # dry-run。運用開始時に ["--send"] を指定
+              envFrom:
+                - configMapRef:
+                    name: linkedin-games-reminder-settings
+              env:
+                - name: DISCORD_BOT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: linkedin-games-reminder
+                      key: DISCORD_BOT_TOKEN
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 200m, memory: 96Mi}
+              volumeMounts:
+                - {name: state, mountPath: /state}
+          volumes:
+            - name: state
+              persistentVolumeClaim:
+                claimName: linkedin-games-reminder-state
